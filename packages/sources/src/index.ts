@@ -3,6 +3,8 @@ export { SyntheticSourceAdapter } from './synthetic.js';
 export type * from './interfaces.js';
 export { GmailSourceAdapter } from './gmail/adapter.ts';
 export { WHOLE_MAILBOX } from './gmail/piece.ts';
+export { ManagedGmailAuthorization } from './gmail/managed-oauth.js';
+export type { GmailAuthorization } from './gmail/managed-oauth.js';
 export { authorizeGmail, refreshGmail } from './gmail/oauth.ts';
 export type { GmailClient } from './gmail/oauth.ts';
 

@@ -50,4 +50,13 @@ describe.skipIf(process.platform !== 'darwin')('native managed credential protoc
     vi.stubEnv('FULCRUM_TEST_KEYCHAIN_STATE', 'present');
     await expect(new NativeProviderSecrets(helper, 'gmail', '01000000-0000-7000-8000-000000000001').get()).rejects.toThrow();
   });
+  it('separates the managed Gmail grant from the old credential and other workspaces', async () => {
+    vi.stubEnv('FULCRUM_TEST_KEYCHAIN_STATE', 'present');
+    const managed = new NativeProviderSecrets(helper, 'gmail-managed', '01000000-0000-7000-8000-000000000001');
+    expect(await managed.get()).toBe('synthetic-managed-gmail');
+    await managed.set('synthetic-grant'); await managed.remove();
+    await expect(new NativeProviderSecrets(helper, 'gmail-managed', '01000000-0000-7000-8000-000000000002').get()).rejects.toThrow();
+    await expect(new NativeProviderSecrets(helper, 'gmail', '01000000-0000-7000-8000-000000000001').get()).rejects.toThrow();
+  });
+
 });

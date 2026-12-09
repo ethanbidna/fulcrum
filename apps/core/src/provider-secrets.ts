@@ -2,7 +2,7 @@ import{spawn}from'node:child_process';
 const SECRET_BYTES=8192;const KEYCHAIN_TIMEOUT_MS=60_000;
 export interface ProviderSecrets{get():Promise<string>;set(key:string):Promise<void>;remove():Promise<void>}
 export class NativeProviderSecrets implements ProviderSecrets{
- constructor(private readonly helper:string|undefined, private readonly provider:'anthropic'|'gmail'|'activepieces'|'activepieces-runtime'='anthropic', private readonly workspaceId?:string){}
+ constructor(private readonly helper:string|undefined, private readonly provider:'anthropic'|'gmail'|'gmail-managed'|'activepieces'|'activepieces-runtime'='anthropic', private readonly workspaceId?:string){}
  private request(action:'get'|'set'|'remove',key?:string):Promise<{key?:string;missing?:boolean}>{
   if(process.platform!=='darwin'||!this.helper)return Promise.reject(new Error('Native Keychain helper unavailable.'));
   return new Promise((resolve,reject)=>{

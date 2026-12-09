@@ -366,3 +366,14 @@ Owner check for this unit:
    do not commit real account names, credentials, device paths or screenshots.
 5. Do not tick step 25's Owner box yet: source-scope, ingestion/retention and
    packaged provider acceptance remain separate checks.
+
+## Gmail authorization migration — December 8, 2026
+
+Owner requested replacing the legacy Google registration while preserving
+transient email-body handling. ADR-0034 specifies Activepieces-hosted sign-in
+and renewal with the existing local read-only ingestion piece. Migration
+verifies the account and current scope before cutover, keeps cursor identity,
+and preserves the legacy grant for rollback. Implementation is isolated on
+`plan/step-25-managed-gmail-ingestion`, stacked on the runtime-controls work.
+Live owner consent, packaged restart/renewal and catch-up remain acceptance
+gates. No existing step status or owner acceptance box is changed here.

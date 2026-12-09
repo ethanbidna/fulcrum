@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { authorizeGmail, GmailSourceAdapter, refreshGmail } from '@fulcrum/sources';
-import type { GmailClient, SourceAdapter, SourceScope } from '@fulcrum/sources';
+import { authorizeGmail, GmailSourceAdapter, refreshGmail, ManagedGmailAuthorization } from '@fulcrum/sources';
+import type { GmailClient, SourceAdapter, SourceScope, GmailAuthorization } from '@fulcrum/sources';
 import { NativeProviderSecrets } from './provider-secrets.js';
 
 const open = promisify(execFile);
@@ -13,7 +13,8 @@ export interface GmailCredentials {
 }
 
 export interface GmailConnectionOptions {
-  client: GmailClient;
+  client?: GmailClient;
+  authorization?: GmailAuthorization;
   account?: string;
   credentials: GmailCredentials;
   openBrowser?(url: URL): void | Promise<unknown>;
@@ -22,6 +23,11 @@ export interface GmailConnectionOptions {
 
 export function nativeGmailConnection(client: GmailClient, account: string | undefined, helper: string, workspaceId: string) {
   return new GmailConnection({ client, ...(account ? { account } : {}), credentials: new NativeProviderSecrets(helper, 'gmail', workspaceId) });
+}
+
+export function nativeManagedGmailConnection(account: string, helper: string, workspaceId: string) {
+  return new GmailConnection({ account, authorization: new ManagedGmailAuthorization(),
+    credentials: new NativeProviderSecrets(helper, 'gmail-managed', workspaceId) });
 }
 
 export class GmailConnection {
@@ -33,8 +39,10 @@ export class GmailConnection {
   connect(signal: AbortSignal): Promise<{ account: string; labels: SourceScope[] }> {
     return this.run(async () => {
       const { client, account, credentials, fetcher, openBrowser } = this.options;
-      const grant = await authorizeGmail({
-        client, ...(account ? { account } : {}), stop: signal, ...(fetcher ? { fetcher } : {}),
+      const launch = openBrowser ?? (url => open('/usr/bin/open', [url.href]));
+      if (!this.options.authorization && !client) throw new Error('GMAIL_UNAVAILABLE');
+      const grant = this.options.authorization ? await this.options.authorization.authorize(account, signal, launch) : await authorizeGmail({
+        client: client!, ...(account ? { account } : {}), stop: signal, ...(fetcher ? { fetcher } : {}),
         openBrowser: openBrowser ?? (url => open('/usr/bin/open', [url.href])),
       });
       signal.throwIfAborted();
@@ -62,6 +70,8 @@ export class GmailConnection {
     };
   }
 
+  suspend(): void { this.scope?.abort(); }
+
   disconnect(): Promise<void> {
     this.scope?.abort();
     return this.run(async () => {
@@ -76,7 +86,9 @@ export class GmailConnection {
       const { client, credentials, fetcher } = this.options;
       const refreshToken = await credentials.get();
       signal.throwIfAborted();
-      const result = await refreshGmail(client, refreshToken, signal, fetcher);
+      if (!this.options.authorization && !client) throw new Error('GMAIL_UNAVAILABLE');
+      const result = this.options.authorization ? await this.options.authorization.refresh(refreshToken, signal)
+        : await refreshGmail(client!, refreshToken, signal, fetcher);
       if (result.refreshToken) await credentials.set(result.refreshToken);
       signal.throwIfAborted();
       return result.accessToken;
