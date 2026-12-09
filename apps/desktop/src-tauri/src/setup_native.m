@@ -29,8 +29,8 @@ char *fulcrum_provider_keychain(const char *action, const char *input) {
         if ([request[@"provider"] isEqual:@"anthropic"]) {
             service = @"Fulcrum.Provider.Anthropic";
             account = @"api-key";
-        } else if ([request[@"provider"] isEqual:@"gmail"]) {
-            service = @"Fulcrum.Connector.Gmail";
+        } else if ([request[@"provider"] isEqual:@"gmail"] || [request[@"provider"] isEqual:@"gmail-managed"]) {
+            service = [request[@"provider"] isEqual:@"gmail-managed"] ? @"Fulcrum.Connector.Gmail.Managed" : @"Fulcrum.Connector.Gmail";
             id workspaceId = request[@"workspaceId"];
             if (![workspaceId isKindOfClass:NSString.class] || ![[NSUUID alloc] initWithUUIDString:workspaceId]) return NULL;
             account = [workspaceId lowercaseString];

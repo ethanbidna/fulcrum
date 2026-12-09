@@ -10,6 +10,9 @@ extern void fulcrum_free_setup_string(char *);
 // Substitute Security calls so this test never reads or changes the user's Keychain.
 static BOOL expected_query(CFDictionaryRef raw) {
     NSDictionary *query = (__bridge NSDictionary *)raw;
+    if ([query[(__bridge id)kSecAttrService] isEqual:@"Fulcrum.Connector.Gmail.Managed"]) {
+        return [query[(__bridge id)kSecAttrAccount] isEqual:@"01000000-0000-7000-8000-000000000001"];
+    }
     return [query[(__bridge id)kSecAttrService] isEqual:@"Fulcrum.Connector.Activepieces"]
         && ( [query[(__bridge id)kSecAttrAccount] isEqual:@"local-runtime"]
           || [query[(__bridge id)kSecAttrAccount] isEqual:@"runtime-keys"]);
@@ -20,6 +23,10 @@ OSStatus SecItemCopyMatching(CFDictionaryRef query, CFTypeRef *result) {
     if (state && strcmp(state, "denied") == 0) return errSecInteractionNotAllowed;
     if (!state || strcmp(state, "missing") == 0) return errSecItemNotFound;
     NSDictionary *attributes = (__bridge NSDictionary *)query;
+    if ([attributes[(__bridge id)kSecAttrService] isEqual:@"Fulcrum.Connector.Gmail.Managed"]) {
+        *result = CFBridgingRetain([@"synthetic-managed-gmail" dataUsingEncoding:NSUTF8StringEncoding]);
+        return errSecSuccess;
+    }
     NSString *value = [attributes[(__bridge id)kSecAttrAccount] isEqual:@"runtime-keys"] ? @"synthetic-runtime-keys" : @"synthetic-identity";
     *result = CFBridgingRetain([value dataUsingEncoding:NSUTF8StringEncoding]);
     return errSecSuccess;

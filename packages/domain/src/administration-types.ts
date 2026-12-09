@@ -14,7 +14,7 @@ export interface LocalConfiguration {
 export type GmailSettingsStatus =
   | { phase: 'unavailable' | 'disconnected' | 'connecting' | 'failed' }
   | { phase: 'select'; account: string; labels: { id: string; label: string }[] }
-  | { phase: 'active'; account: string; label: { id: string; label: string } };
+  | { phase: 'active'; account: string; label: { id: string; label: string }; provider?: 'activepieces' };
 export type ManagedSourceId = 'gmail' | 'slack' | 'granola' | 'google_drive' | 'dropbox' | 'google_calendar';
 export interface ManagedSourceStatus {
   source: ManagedSourceId;
@@ -47,6 +47,7 @@ export interface AdministrationArgs {
   'gmail.connect': { account?: string; acknowledged: boolean };
   'gmail.select': { id: string };
   'gmail.disconnect': Record<string, never>;
+  'gmail.migrate': { acknowledged: boolean };
   'mcp.status': Record<string, never>;
   'mcp.configure': Partial<McpConfiguration>;
   'mcp.activity': Record<string, never>;
@@ -85,6 +86,7 @@ export interface AdministrationResults {
   'gmail.connect': Record<string, never>;
   'gmail.select': Record<string, never>;
   'gmail.disconnect': Record<string, never>;
+  'gmail.migrate': Record<string, never>;
   'mcp.status': {access: McpConfiguration; initiatives: {id:string;title:string}[]; categories: {id:string;name:string}[]};
   'mcp.configure': McpConfiguration;
   'mcp.activity': McpActivityEntry[];

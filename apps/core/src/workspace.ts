@@ -226,7 +226,8 @@ export async function openWorkspaceHost(options: WorkspaceOptions): Promise<Core
       userEntityId: options.userEntityId, snapshot: () => domain.getSnapshot() });
   };
   const gmail = new GmailSettings(new LocalPreferences(gmailDirectory),
-    options.encryption || options.ingestion || opened.readOnly ? undefined : options.gmailClient, options.credentialHelper,
+    options.encryption || options.ingestion || opened.readOnly ? undefined : options.gmailClient,
+    options.encryption || options.ingestion || opened.readOnly ? undefined : options.credentialHelper,
     workspaceId, () => domain.getSnapshot().state.settings.ingestionDeviceId === opened.deviceId, configureIngestion);
   try { await configureIngestion(); }
   catch (error) { stopWatching?.(); unsubscribe?.(); await ingestion?.close(); await context?.close(); await index?.close(); await store.close(); throw error; }
@@ -279,7 +280,7 @@ export async function openWorkspaceHost(options: WorkspaceOptions): Promise<Core
   return {
     administer: async (name, args) => {
       // Connector requests mutate local settings, so network waits need not hold the canonical write queue.
-      if (name.startsWith('sources.')) {
+      if (name.startsWith('sources.') || name === 'gmail.migrate') {
         await enqueue(requireAvailable);
         return administration.request(name as import('@fulcrum/domain').AdministrationName, args as never);
       }

@@ -385,3 +385,13 @@ present, but service readiness/owner bootstrap awaits the owner's Keychain
 approval. The desktop tool cannot operate SecurityAgent. Credentials and old
 volumes were not reset, copied around that prompt or deleted. Signed release,
 clean-user install, ARM VM execution and new provider grants remain open.
+
+## Private Gmail migration — December 8, 2026
+
+[ADR-0034](../decisions/0034-gmail-hosted-auth-local-reads.md) adds an isolated
+Gmail authentication-only path. Activepieces' hosted service claims and renews
+OAuth grants; the existing local read-only piece continues reading Gmail. No
+flow-run or MCP action is created, so full mail bodies do not enter those logs.
+Other managed-source ingestion remains blocked. The existing source scope and
+cursor namespace survive cutover. Live consent, restart/renewal and catch-up
+must pass before retiring the legacy Google registration.
